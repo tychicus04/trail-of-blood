@@ -964,8 +964,7 @@ body.explore #story, body.explore #rail, body.explore .ts-fixed, body.flat-on #s
 .ts-riv.b0 { stroke-width: 1.5; } .ts-riv.b1 { stroke-width: 1.1; } .ts-riv.b2 { stroke-width: 0.8; stroke-opacity: 0.85; }
 .ts-trail { fill: none; stroke: #9b1c1c; stroke-linecap: round; opacity: 0; } /* không dùng non-scaling-stroke: nó làm hỏng nét vẽ dần (pathLength) */
 .ts-lake { fill: #bccfcb; stroke: #8fb0b2; stroke-width: 0.7; vector-effect: non-scaling-stroke; }
-.ts-nm { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; line-height: 1.1; will-change: transform; opacity: 0; transition: opacity 0.45s;
-  --halo: #f2e8d2; text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 4px var(--halo); }
+.ts-nm { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; line-height: 1.1; will-change: transform; opacity: 0; transition: opacity 0.45s; } /* không viền sáng (text-shadow): Safari chậm thêm ~12–15 ms/khung */
 .ts-nm.on { opacity: 1; animation: ts-nm-in 0.45s; }
 @keyframes ts-nm-in { from { opacity: 0; } }
 .ts-nm svg { display: block; }
@@ -973,14 +972,13 @@ body.explore #story, body.explore #rail, body.explore .ts-fixed, body.flat-on #s
 .k-city.r1 { font: 600 calc(16px * var(--u)) var(--display); letter-spacing: 0.03em; color: #3a3128; }
 .k-city i { display: inline-block; width: 5px; height: 5px; margin-right: 4px; vertical-align: 1px; border-radius: 50%; background: #4a4034; box-shadow: 0 0 0 1px #f2e8d2; }
 .k-city.r1 i { width: 7px; height: 7px; vertical-align: 0; background: #f2e8d2; box-shadow: inset 0 0 0 2px #3a3128, 0 0 0 1px #f2e8d2; }
-.k-sea { font: italic 500 calc(14px * var(--u)) var(--display); letter-spacing: 0.22em; color: #557572; text-shadow: none; }
+.k-sea { font: italic 500 calc(14px * var(--u)) var(--display); letter-spacing: 0.22em; color: #557572; }
 .k-sea.r1 { font-size: calc(21px * var(--u)); letter-spacing: 0.34em; } .k-sea.r2 { font-size: calc(16px * var(--u)); letter-spacing: 0.28em; }
 .k-region { font: 500 calc(12.5px * var(--u)) var(--display); letter-spacing: 0.32em; text-transform: uppercase; color: #8b7454; }
 .k-region.r2 { font-size: calc(14px * var(--u)); }
 .k-range { font: italic 500 calc(12.5px * var(--u)) var(--display); letter-spacing: 0.34em; text-transform: uppercase; color: #77593c; }
 .k-range.r1 { font-size: calc(15px * var(--u)); }
 .k-river { font: italic 500 calc(13.5px * var(--u)) "EB Garamond", Georgia, serif; letter-spacing: 0.08em; color: #4c7c86; transform-origin: 0 0; }
-.k-ship { text-shadow: none; }
 /* Đồng hồ năm, thanh thời gian */
 #ts-hud { top: 0; left: 0; z-index: 3; padding: 22px 70px 34px 28px; pointer-events: none;
   background: radial-gradient(ellipse at 0 0, rgba(242, 232, 210, 0.95) 30%, rgba(242, 232, 210, 0) 72%); }
@@ -1271,12 +1269,11 @@ body.at-hero #rail, body.in-scene #rail { opacity: 0; pointer-events: none; }
 <div id="ts-stage" class="ts-fixed">
   <div id="ts-ground"><svg id="ts-map" preserveAspectRatio="none" role="img" aria-label="Map of the Trail of Blood">
     <defs>
-      <clipPath id="ts-landclip"></clipPath>
       <clipPath id="ts-round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
       <pattern id="ts-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(155,28,28,.08)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(155,28,28,.45)" stroke-width="1.2"/></pattern>
       <pattern id="ts-dis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(120,110,95,.12)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(110,100,85,.4)" stroke-width="1"/></pattern>
     </defs>
-    <g id="ts-wl"></g><g id="ts-landfill"></g><g id="ts-tint" clip-path="url(#ts-landclip)"></g><g id="ts-nature"></g><g id="ts-borders"></g><g id="ts-coastline"></g><g id="ts-fx"></g>
+    <g id="ts-wl"></g><g id="ts-landfill"></g><g id="ts-tint"></g><g id="ts-nature"></g><g id="ts-borders"></g><g id="ts-coastline"></g><g id="ts-fx"></g>
   </svg></div>
   <div id="ts-sky" aria-hidden="true"></div>
   <div id="ts-names" aria-hidden="true"></div>
@@ -2030,9 +2027,7 @@ function ringPath(rings, close = true, simpl = SIMPL) {
 }
 {
   const d = ringPath(LAND.flat());
-  svgEl('path', { d, 'fill-rule': 'evenodd' }, $('ts-landclip'));
-  for (const [w, o] of [[26, 0.06], [13, 0.08], [5, 0.13]]) // viền nước ven bờ, kiểu bản đồ khắc cổ
-    svgEl('path', { d, class: 'ts-wl', style: `stroke-width:${w}px;stroke-opacity:${o}` }, $('ts-wl'));
+  svgEl('path', { d, class: 'ts-wl', style: 'stroke-width:14px;stroke-opacity:0.14' }, $('ts-wl')); // viền nước ven bờ, kiểu bản đồ khắc cổ (một nét: ba nét làm Safari chậm)
   svgEl('path', { d, class: 'ts-land', 'fill-rule': 'evenodd' }, $('ts-landfill'));
   svgEl('path', { d, class: 'ts-coast' }, $('ts-coastline'));
 }
@@ -2160,7 +2155,7 @@ const remeasureLabels = () => { for (const l of Object.values(borderLayers)) { /
 function borderLayer(year) {
   if (year == null || !HIST[year]) return null;
   if (borderLayers[year]) return borderLayers[year];
-  const g = svgEl('g', { 'clip-path': 'url(#ts-landclip)', opacity: 0 }, LAYERS);
+  const g = svgEl('g', { opacity: 0 }, LAYERS); // không cắt theo bờ biển (clip-path): Safari vẽ lại mặt nạ cả thế giới mỗi khung
   const tint = svgEl('g', { opacity: 0 }, TINTG);
   for (const f of HIST[year]) {
     const q = f.q || 20, simpl = q >= 200 ? SIMPL / 8 : SIMPL;
