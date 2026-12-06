@@ -1275,7 +1275,6 @@ body.at-hero #rail, body.in-scene #rail { opacity: 0; pointer-events: none; }
       <clipPath id="ts-round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
       <pattern id="ts-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(155,28,28,.08)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(155,28,28,.45)" stroke-width="1.2"/></pattern>
       <pattern id="ts-dis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(120,110,95,.12)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(110,100,85,.4)" stroke-width="1"/></pattern>
-      <filter id="ts-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur id="ts-blur" stdDeviation="2"/></filter>
     </defs>
     <g id="ts-wl"></g><g id="ts-landfill"></g><g id="ts-tint" clip-path="url(#ts-landclip)"></g><g id="ts-nature"></g><g id="ts-borders"></g><g id="ts-coastline"></g><g id="ts-fx"></g>
   </svg></div>
@@ -2204,7 +2203,9 @@ function curve(a, b, bend = 0.22) { // đường cong bậc hai, cong theo tỉ 
   return `M${x1},${y1} Q${(x1 + x2) / 2 - (y2 - y1) * bend},${(y1 + y2) / 2 + (x2 - x1) * bend} ${x2},${y2}`;
 }
 function arrow(a, b, col, thin, bend) {
-  const glow = thin ? null : svgEl('path', { d: curve(a, b, bend), fill: 'none', stroke: '#c8442f', 'stroke-linecap': 'round', filter: 'url(#ts-glow)', pathLength: 1, 'stroke-dasharray': '1 1' }, FX);
+  // Vệt sáng: hai nét mờ chồng nhau (rộng nhạt + hẹp đậm), không dùng bộ lọc blur: Safari vẽ blur SVG bằng CPU mỗi khung
+  // (đo 06/12 trên Safari, M2 Pro: 500–700 ms/khung có blur, ~70 ms không blur); máy Intel còn chậm hơn.
+  const glow = thin ? null : [0, 1].map(() => svgEl('path', { d: curve(a, b, bend), fill: 'none', stroke: '#c8442f', 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1' }, FX));
   const p = svgEl('path', { d: curve(a, b, bend), fill: 'none', stroke: col, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1' }, FX);
   const head = svgEl('path', { d: 'M-9,-5.5 L2,0 L-9,5.5 Z', fill: col }, FX);
   return { p, glow, head, L: p.getTotalLength(), thin };
@@ -2453,7 +2454,7 @@ function update(s, q, w, pp, sc, jr) { // jr: hành trình đang theo (diễn bi
     const pt = a.p.getPointAtLength(a.L * Math.max(t, 0.001)), p0 = a.p.getPointAtLength(a.L * Math.max(t - 0.02, 0));
     a.head.setAttribute('transform', `translate(${pt.x},${pt.y}) rotate(${Math.atan2(pt.y - p0.y, pt.x - p0.x) * 180 / Math.PI}) scale(${sc * (a.thin ? 0.7 : 1)})`);
     a.head.style.opacity = op * w;
-    if (a.glow) { a.glow.style.strokeDashoffset = 1 - t; a.glow.style.strokeWidth = 8 * sc; a.glow.style.opacity = 0.5 * w * keep; }
+    if (a.glow) a.glow.forEach((g, n) => { g.style.strokeDashoffset = 1 - t; g.style.strokeWidth = (n ? 5 : 11) * sc; g.style.opacity = (n ? 0.4 : 0.16) * w * keep; });
   }
   if (it.ring) { const t = seg(q, 0.5, 1); it.ring.setAttribute('r', 10 + 18 * t); it.ring.style.opacity = cur ? 1 - t : 0; }
   if (it.zone) it.zone.style.opacity = ease(seg(q, 0, 0.6)) * lerp(0.15, 1, w) * keep;
@@ -2490,7 +2491,6 @@ function renderStory(p) {
   FOCUS = proj(cx, cy);
   $('ts-hatch').setAttribute('patternTransform', `rotate(45) scale(${sc})`);
   $('ts-dis').setAttribute('patternTransform', `rotate(45) scale(${sc})`);
-  $('ts-blur').setAttribute('stdDeviation', 2.2 * sc);
   // biên giới: đổi năm bản đồ thì lớp cũ mờ dần, lớp mới hiện dần
   const cardsNow = []; // thẻ đang ở gần khung nhìn (tọa độ màn hình): tên nước và địa danh không nằm dở dưới mép thẻ
   for (let j = Math.max(0, i - 1); j <= i + 2; j++) {
